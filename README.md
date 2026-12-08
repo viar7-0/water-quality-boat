@@ -14,10 +14,8 @@ Software for a small autonomous boat that maps pollution in a lake, pond, river,
 3. [Project Status](#project-status)
 4. [Hardware](#hardware)
 5. [Repository Structure](#repository-structure)
-6. [Getting Started](#getting-started)
-7. [Data Format](#data-format)
-8. [Roadmap](#roadmap)
-9. [Known Limitations](#known-limitations)
+6. [Roadmap](#roadmap)
+7. [Known Limitations](#known-limitations)
 
 
 ---
@@ -125,71 +123,7 @@ Main software modules:
 
 ---
 
-## Getting Started
 
-### 1. Firmware (ESP32)
-
-**Requirements:** Arduino IDE or PlatformIO, ESP32 board support.
-
-```bash
-git clone <your-repo-url>
-cd <your-repo-folder>/firmware
-```
-
-1. Open `main.ino` in the Arduino IDE or PlatformIO.
-2. Set your Wi-Fi name, password, and dashboard address in the config section.
-3. Select your ESP32 board and port, then upload.
-4. Open the Serial Monitor (115200 baud) to see the logged readings.
-
-### 2. Simulation (Python)
-
-```bash
-cd simulation
-pip install -r requirements.txt
-python simulate_boat.py
-```
-
-This generates the survey waypoints and plots the simulated boat following them with the PID heading controller.
-
-### 3. Dashboard
-
-```bash
-cd dashboard
-# add your run instructions here, for example:
-# npm install && npm start
-```
-
-### 4. Data processing
-
-```bash
-cd data/processing
-python clean_data.py ../sample_logs/sample.csv
-```
-
----
-
-## Data Format
-
-Each reading is logged as one CSV row:
-
-| Column | Description | Unit |
-| --- | --- | --- |
-| `timestamp` | Time of reading | ISO 8601 |
-| `lat` | Latitude | degrees |
-| `lon` | Longitude | degrees |
-| `ph` | Acidity | pH |
-| `turbidity` | Water clarity | NTU |
-| `tds` | Dissolved solids | ppm |
-| `temp` | Water temperature | °C |
-
-Example:
-
-```
-timestamp,lat,lon,ph,turbidity,tds,temp
-2026-12-08T10:15:00,12.7500,80.2000,7.21,14.8,310,27.1
-```
-
----
 
 ## Roadmap
 
