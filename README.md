@@ -3,7 +3,7 @@
 
 Software for a small autonomous boat that maps pollution in a lake, pond, river, or canal. The boat follows GPS waypoints over a survey area, records water-quality readings tagged with location and time, and sends them to a dashboard that shows live values and a pollution map.
 
-> **Project status: early stage (about 30% complete).** Sensor readings are currently **simulated**. The sensor functions are written so real drivers can replace them without changing the rest of the code. See [Project Status](#project-status).
+> **Project status: software prototype complete (simulation, cleaning, dashboard, and simulated ESP32 firmware ready).** Sensor readings are currently **simulated**. Each sensor function (`readPH()`, `readTurbidity()`, `readTDS()`, `readTemp()`) is isolated so real drivers can replace only the function body without changing the rest of the code. See [Project Status](#project-status).
 
 ---
 
@@ -67,20 +67,18 @@ Main software modules:
 | Component | Status | Notes |
 | --- | --- | --- |
 | Software architecture | Done | See diagram above |
-| Simulated sensor layer (ESP32) | Done | pH, turbidity, TDS, temperature |
-| Data logging (time, GPS, readings) | Done | CSV format |
-| Waypoint / coverage-path generator | In progress | Zigzag pattern over a survey area |
-| PID heading control | In progress | Tested in simulation first |
-| Dashboard prototype | In progress | Map, live values, chart |
-| Data cleaning (spikes, smoothing) | In progress | Tested on simulated logs |
+| Simulated sensor layer (ESP32) | Done | `readPH()`, `readTurbidity()`, `readTDS()`, `readTemp()` |
+| Data logging (time, GPS, readings) | Done | `time,lat,lon,pH,turbidity,TDS,temp` CSV + NEO-6M NMEA parser |
+| Waypoint / coverage-path generator | Done | Zigzag pattern over survey area (`simulation/waypoints.py`) |
+| PID heading control | Done | Tested in simulation with heading & cross-track error plots |
+| Dashboard prototype | Done | Live HTTP receiver, boat map, live charts, alert feed |
+| Data cleaning (spikes, smoothing) | Done | Hampel spike removal + moving average + before/after plots |
 | Real sensor integration | Planned | Awaiting hardware |
 | Obstacle avoidance | Planned | |
 | Failsafe return and manual override | Planned | |
 | Pollution heatmap (kriging) | Planned | Needs real field data |
 | Anomaly detection | Planned | z-score / Isolation Forest |
 | Adaptive sampling | Planned | |
-
-*Update the statuses above to match your actual progress before the review.*
 
 ---
 
@@ -107,18 +105,53 @@ Main software modules:
 
 ```
 .
-├── firmware/            # ESP32 code (Arduino / PlatformIO)
-│   ├── sensors/         # Sensor functions (simulated now, real later)
-│   ├── navigation/      # GPS, waypoints, PID heading control
-│   ├── comms/           # Wi-Fi / MQTT / HTTP data upload
+├── firmware/                # ESP32 code (Arduino / PlatformIO)
+│   ├── config.h             # Pins, Wi-Fi, dashboard URL, simulation flags
+│   ├── sensors/             # readPH(), readTurbidity(), readTDS(), readTemp()
+│   ├── navigation/          # NEO-6M NMEA + simulated GPS, CSV logger, PID
+│   ├── comms/               # Wi-Fi HTTP POST telemetry upload
+│   ├── tests/               # Desktop C++ unit tests
+│   ├── platformio.ini       # PlatformIO build config
 │   └── main.ino
-├── simulation/          # Python simulation of waypoint following and PID
-├── dashboard/           # Web dashboard (map, live values, charts)
+├── simulation/              # Python zigzag waypoints & PID boat simulation
+│   ├── waypoints.py
+│   ├── pid_sim.py
+│   ├── plotting.py
+│   └── outputs/             # Generated waypoints, trajectory, and plots
+├── dashboard/               # HTTP telemetry server + web dashboard
+│   ├── server.py
+│   ├── demo_sender.py       # Simulates ESP32 HTTP POST stream
+│   └── static/              # Map, live KPI cards, time-series chart
 ├── data/
-│   ├── sample_logs/     # Simulated or recorded CSV logs
-│   └── processing/      # Cleaning and analysis scripts
-├── docs/                # Diagrams, project slides, notes
+│   ├── sample_logs/         # Simulated raw and cleaned CSV logs
+│   └── processing/          # Hampel spike removal, smoothing, before/after plots
+├── tests/                   # End-to-end Python test suite
 └── README.md
+```
+
+---
+
+## Quick Start
+
+All Python components use the standard library (no `pip install` required; `pycairo` is used automatically when present to also export PNG plots alongside SVG).
+
+```bash
+# 1. Generate zigzag survey waypoints, run PID boat simulation, and create sample log
+python3 simulation/pid_sim.py
+
+# 2. Run spike removal and smoothing on the simulated log + before/after plots
+python3 data/processing/clean_data.py
+
+# 3. Launch the live web dashboard (with built-in demo replay button)
+python3 dashboard/server.py
+# Open http://localhost:8080 in your browser (or run with --demo to auto-stream)
+
+# Optional: stream readings from a separate terminal like an ESP32 over HTTP
+python3 dashboard/demo_sender.py
+
+# 4. Run Python + C++ firmware unit tests
+python3 tests/test_all.py
+g++ -Wall -Wextra -Werror -std=c++17 firmware/tests/test_firmware.cpp firmware/sensors/water_sensors.cpp firmware/navigation/gps_logger.cpp firmware/navigation/pid_controller.cpp firmware/comms/telemetry.cpp -lm -o /tmp/test_firmware && /tmp/test_firmware
 ```
 
 ---
@@ -129,9 +162,9 @@ Main software modules:
 
 - [x] Software architecture and module design
 - [x] Simulated sensor layer and data logging
-- [ ] Waypoint generator and PID simulation
-- [ ] Dashboard prototype
-- [ ] Data cleaning pipeline
+- [x] Waypoint generator and PID simulation
+- [x] Dashboard prototype
+- [x] Data cleaning pipeline
 - [ ] Real sensor drivers and calibration
 - [ ] Obstacle avoidance and failsafe logic
 - [ ] Kriging heatmap and anomaly detection
