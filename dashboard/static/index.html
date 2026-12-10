@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autonomous Water Quality Boat — Live Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">⛵</div>
+      <div>
+        <h1>Water Quality Monitoring Boat</h1>
+        <p class="subtitle">Live ESP32 Telemetry • GPS Track • Pollution Map</p>
+      </div>
+    </div>
+    <div class="controls">
+      <span id="status-badge" class="badge badge-idle">Waiting for data</span>
+      <span id="sample-count" class="meta-pill">0 samples</span>
+      <button id="btn-start" class="btn btn-primary">Start Demo Stream</button>
+      <button id="btn-stop" class="btn btn-secondary">Stop</button>
+      <button id="btn-reset" class="btn btn-ghost">Reset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="alert-banner" class="alert-banner hidden">
+      <strong>Water Quality Alert:</strong> <span id="alert-text"></span>
+    </section>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <div class="kpi-label">pH Level</div>
+        <div class="kpi-value" id="kpi-ph">--</div>
+        <div class="kpi-sub">Normal: 6.5 – 8.5</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Turbidity</div>
+        <div class="kpi-value" id="kpi-turbidity">-- <span class="unit">NTU</span></div>
+        <div class="kpi-sub">Alert &gt; 30 NTU</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">TDS (Dissolved Solids)</div>
+        <div class="kpi-value" id="kpi-tds">-- <span class="unit">ppm</span></div>
+        <div class="kpi-sub">Alert &gt; 350 ppm</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Water Temperature</div>
+        <div class="kpi-value" id="kpi-temp">-- <span class="unit">°C</span></div>
+        <div class="kpi-sub">DS18B20 probe</div>
+      </article>
+      <article class="kpi-card kpi-gps">
+        <div class="kpi-label">GPS &amp; Heading</div>
+        <div class="kpi-value small" id="kpi-gps">--, --</div>
+        <div class="kpi-sub" id="kpi-time">Time: -- | Heading: --°</div>
+      </article>
+    </section>
+
+    <section class="viz-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Survey Map &amp; Boat Position</h2>
+          <label class="inline-select">
+            Color trail by:
+            <select id="map-metric">
+              <option value="turbidity" selected>Turbidity (NTU)</option>
+              <option value="tds">TDS (ppm)</option>
+              <option value="ph">pH</option>
+              <option value="temp">Temp (°C)</option>
+            </select>
+          </label>
+        </div>
+        <canvas id="boat-map" width="640" height="400"></canvas>
+        <div class="map-legend">
+          <span><i class="dot dot-wp"></i> Planned Zigzag Path</span>
+          <span><i class="dot dot-clean"></i> Clean Water</span>
+          <span><i class="dot dot-warn"></i> Elevated Pollution</span>
+          <span>▲ Boat Marker (heading)</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Live Sensor Time Series</h2>
+          <label class="inline-select">
+            Metric:
+            <select id="chart-metric">
+              <option value="turbidity" selected>Turbidity (NTU)</option>
+              <option value="tds">TDS (ppm)</option>
+              <option value="ph">pH</option>
+              <option value="temp">Temp (°C)</option>
+            </select>
+          </label>
+        </div>
+        <canvas id="sensor-chart" width="640" height="400"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="tab-log">Recent CSV Log</button>
+          <button class="tab-btn" data-tab="tab-pid">PID &amp; Waypoint Simulation</button>
+          <button class="tab-btn" data-tab="tab-clean">Data Cleaning (Before/After)</button>
+        </div>
+      </div>
+
+      <div id="tab-log" class="tab-content active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>pH</th>
+                <th>Turbidity (NTU)</th>
+                <th>TDS (ppm)</th>
+                <th>Temp (°C)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr><td colspan="8" class="empty">No telemetry received yet. Click "Start Demo Stream" or POST to /api/readings.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-pid" class="tab-content">
+        <p class="plot-caption">Generated by <code>python3 simulation/pid_sim.py</code> — zigzag survey path, heading error, and cross-track error.</p>
+        <img src="/api/plots/pid.svg" alt="PID Simulation Plot" class="embedded-plot" />
+      </div>
+
+      <div id="tab-clean" class="tab-content">
+        <p class="plot-caption">Generated by <code>python3 data/processing/clean_data.py</code> — Hampel spike removal + moving-average smoothing.</p>
+        <img src="/api/plots/cleaning.svg" alt="Data Cleaning Plot" class="embedded-plot" />
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
